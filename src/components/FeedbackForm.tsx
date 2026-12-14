@@ -1,40 +1,52 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 
-const FORM_ACTION = 'https://formsubmit.co/00860df819358f7ee6b2e253cd8a54e2'
-
-function returnUrl() {
-  const url = new URL(window.location.href)
-  url.searchParams.set('feedback', 'sent')
-  return url.toString()
-}
+const FORM_ACTION = 'https://formsubmit.co/ajax/00860df819358f7ee6b2e253cd8a54e2'
 
 export function FeedbackForm() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
-  const [sent] = useState(() => new URLSearchParams(window.location.search).get('feedback') === 'sent')
+  const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
 
-  useEffect(() => {
-    if (!sent) return
-    const url = new URL(window.location.href)
-    if (!url.searchParams.has('feedback')) return
-    url.searchParams.delete('feedback')
-    const next = `${url.pathname}${url.search}${url.hash}`
-    window.history.replaceState(null, '', next || '/')
-  }, [sent])
-
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    const honey = new FormData(event.currentTarget).get('_honey')
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const honey = new FormData(form).get('_honey')
     if (typeof honey === 'string' && honey.trim()) {
-      event.preventDefault()
       return
     }
-    const next = event.currentTarget.querySelector<HTMLInputElement>('input[name="_next"]')
-    if (next) next.value = returnUrl()
+    if (status === 'sending') return
+
+    setStatus('sending')
+    try {
+      const response = await fetch(FORM_ACTION, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { Accept: 'application/json' },
+      })
+      if (!response.ok) throw new Error('Feedback request failed')
+      const result: unknown = await response.json()
+      if (
+        typeof result !== 'object' ||
+        result === null ||
+        !('success' in result) ||
+        (result.success !== true && result.success !== 'true')
+      ) {
+        throw new Error('Feedback was not accepted')
+      }
+
+      form.reset()
+      setName('')
+      setEmail('')
+      setMessage('')
+      setStatus('success')
+    } catch {
+      setStatus('error')
+    }
   }
 
   return (
-    <form className="feedback panel" action={FORM_ACTION} method="POST" onSubmit={onSubmit}>
+    <form className="feedback panel" action={FORM_ACTION} method="POST" onSubmit={onSubmit} aria-busy={status === 'sending'}>
       <div className="feedback-copy">
         <p className="feedback-kicker">Help make the atlas better</p>
         <h2>Share your feedback</h2>
@@ -43,7 +55,6 @@ export function FeedbackForm() {
       <input type="hidden" name="_subject" value="MCU Atlas feedback" />
       <input type="hidden" name="_template" value="table" />
       <input type="hidden" name="_captcha" value="false" />
-      <input type="hidden" name="_next" value="https://mcuinorder.vercel.app/?feedback=sent" />
       <div className="feedback-grid">
         <label htmlFor="feedback-name">
           Name
@@ -104,12 +115,18 @@ export function FeedbackForm() {
       </div>
       <input className="sr-only" type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <div className="feedback-actions">
-        <button className="solid-button" type="submit">
-          Send feedback <span aria-hidden="true">→</span>
+        <button className="solid-button" type="submit" disabled={status === 'sending'}>
+          {status === 'sending' ? 'Sending...' : 'Send feedback'}
+          {status !== 'sending' && <span aria-hidden="true">→</span>}
         </button>
-        {sent && (
-          <p className="feedback-status" role="status">
-            Thanks — your feedback is on its way.
+        {(status === 'success' || status === 'error') && (
+          <p
+            className={`feedback-status feedback-status-${status}`}
+            role={status === 'error' ? 'alert' : 'status'}
+          >
+            {status === 'success'
+              ? 'Feedback sent! Thanks for helping make the atlas better.'
+              : "We couldn't send your feedback. Please check your connection and try again."}
           </p>
         )}
       </div>

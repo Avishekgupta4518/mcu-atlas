@@ -18,7 +18,20 @@ One-Shots, Special Presentations, Netflix shows, and Sony-only films are outside
 
 ## Stack
 
-React 19, TypeScript, and Vite. No backend. Posters and portraits are static files in `public/`.
+React 19, TypeScript, and Vite. Posters and portraits are static files in `public/`. Supabase stores shared title ratings and reviews.
+
+## Shared ratings and reviews
+
+Each title detail includes a 1–5 star rating and a public review form. Reviews can be submitted without an account; display names are optional, and the latest 20 reviews appear for each title.
+
+To enable shared reviews:
+
+1. Create a Supabase project.
+2. Run [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL Editor.
+3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the Supabase project API settings.
+4. Add those same variables to the production hosting environment and redeploy.
+
+Only use the Supabase publishable/anonymous key in the client. Never put a `service_role` key in a `VITE_` variable. Review text and display names are publicly readable; anonymous submissions do not currently have account-based moderation or rate limiting.
 
 ## Disclaimer
 

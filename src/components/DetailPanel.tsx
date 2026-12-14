@@ -12,6 +12,7 @@ import {
 import type { Title } from '../data'
 import { Poster } from './Poster'
 import { Portrait } from './Portrait'
+import { TitleReviews } from './TitleReviews'
 
 type Props = {
   title: Title
@@ -124,6 +125,7 @@ export function DetailPanel({ title, onClose, onSelectCharacter }: Props) {
               Story order keeps this title in the off-timeline band instead of assigning it a year on the main path.
             </p>
           )}
+          <TitleReviews key={title.id} titleId={title.id} titleName={title.name} />
           <h3>Tracked characters</h3>
           {people.length === 0 ? (
             <p className="detail-note">None of the tracked characters have a logged appearance here.</p>
