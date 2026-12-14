@@ -2,7 +2,7 @@
 
 A fan-made chart of the Marvel Cinematic Universe. Theatrical films and Disney+ series are laid out in release order and story order, and picking a character draws the titles they belong to.
 
-**Live:** [mcuinorder.vercel.app](https://mcuinorder.vercel.apps/)
+**Live:** [https://mcu-atlas-nine.vercel.app/](https://mcu-atlas-nine.vercel.app//)
 
 ## What you can do
 
